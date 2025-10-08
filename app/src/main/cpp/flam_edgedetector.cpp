@@ -1,19 +1,22 @@
-//
-// Created by Sherin P S on 08-10-2025.
-//
-#include <jni.h>
 #include <android/log.h>
+#include <opencv2/core.hpp>
+#include <opencv2/imgproc.hpp>
 
-extern "C"
-JNIEXPORT void JNICALL
-Java_com_example_flam_1edgedetector_MainActivity_processFrame(JNIEnv* env, jobject thiz,
-                                                              jbyteArray frameBytes,
-                                                              jint width, jint height)
- {
-    jsize length = env->GetArrayLength(frameBytes);
+#define LOG_TAG "FlamEdgeDetector"
+#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
 
-    __android_log_print(ANDROID_LOG_DEBUG, "FlamEdgeDetector",
-                        "Received frame size: %d, width: %d, height: %d", length, width, height);
+void flam_edgedetector_process_frame(uint8_t* data, int width, int height) {
+    // Wrap raw data in an OpenCV matrix assuming RGBA input format
+    cv::Mat inputMat(height, width, CV_8UC4, data);
+    cv::Mat grayMat;
 
-    // Simple stub processing - do nothing or invert bytes if needed here
+    // Convert RGBA to grayscale
+    cv::cvtColor(inputMat, grayMat, cv::COLOR_RGBA2GRAY);
+
+    // Log first pixel grayscale value as a simple example
+    uint8_t firstPixelGray = grayMat.at<uint8_t>(0, 0);
+    LOGI("First pixel grayscale: %d", firstPixelGray);
+
+    // TODO: Add further processing here (edge detection, filtering, etc.)
 }
+//
