@@ -1,5 +1,5 @@
 package com.example.flam_edgedetector
-
+import java.nio.ByteBuffer
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -68,8 +68,15 @@ class MainActivity : AppCompatActivity() {
         override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, width: Int, height: Int) {}
         override fun onSurfaceTextureDestroyed(surface: SurfaceTexture): Boolean = true
         override fun onSurfaceTextureUpdated(surface: SurfaceTexture) {
-            // This is where we'll later grab frames for processing
+            val bitmap = textureView.bitmap
+            if (bitmap != null) {
+                val buffer = ByteBuffer.allocate(bitmap.byteCount)
+                bitmap.copyPixelsToBuffer(buffer)
+                val frameBytes = buffer.array()
+                processFrame(frameBytes, bitmap.width, bitmap.height)
+            }
         }
+
     }
 
     private fun setupCamera() {
@@ -184,6 +191,9 @@ class MainActivity : AppCompatActivity() {
             }
         }
     }
+
+
+    external fun processFrame(frameBytes: ByteArray, width: Int, height: Int)
 
     /**
      * A native method that is implemented by the 'flam_edgedetector' native library,
