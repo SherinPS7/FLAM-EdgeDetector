@@ -1,4 +1,4 @@
-# Real-Time Edge Detection Application
+![Screen Recording 2025-10-10 021458](https://github.com/user-attachments/assets/fb104bf8-13d7-4de9-8141-b40a187e6b3e)# Real-Time Edge Detection Application
 
 A professional Android application demonstrating real-time computer vision through native OpenCV integration, Camera2 API implementation, and OpenGL ES rendering for technical assessment evaluation.
 
@@ -113,6 +113,9 @@ Camera2 → TextureView → JNI Bridge → OpenCV Processing → OpenGL Renderer
 - Git commit history demonstrating iterative development
 
 ---
+![Screen Recording 2025-10-10 021458](https://github.com/user-attachments/assets/39a74daf-dad5-47af-8e38-79596d6e959f)
+
+
 
 ## Project Structure
 
