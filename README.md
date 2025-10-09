@@ -1,4 +1,3 @@
-Here is a clear and actionable README for your project, focused on your implementation and usage so far:
 
 ***
 
