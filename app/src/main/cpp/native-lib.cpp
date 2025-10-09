@@ -17,11 +17,20 @@ extern "C"
 JNIEXPORT jbyteArray JNICALL
 Java_com_example_flam_1edgedetector_MainActivity_processFrame(JNIEnv* env, jobject /* this */,
                                                               jbyteArray frameBytes,
-                                                              jint width, jint height) {
+                                                              jint width, jint height,
+                                                              jint effectType) {
     jbyte* inputPtr = env->GetByteArrayElements(frameBytes, nullptr);
     if (!inputPtr) return nullptr;
 
-    uint8_t* processedData = flam_edgedetector_process_frame(reinterpret_cast<uint8_t*>(inputPtr), width, height);
+    uint8_t* processedData = nullptr;
+
+    if (effectType == 1) {
+        processedData = flam_edgedetector_grayscale(reinterpret_cast<uint8_t*>(inputPtr), width, height);
+    } else if (effectType == 2) {
+        processedData = flam_edgedetector_canny(reinterpret_cast<uint8_t*>(inputPtr), width, height);
+    } else {
+        processedData = flam_edgedetector_grayscale(reinterpret_cast<uint8_t*>(inputPtr), width, height);
+    }
 
     env->ReleaseByteArrayElements(frameBytes, inputPtr, 0);
 

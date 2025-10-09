@@ -1,6 +1,5 @@
 package com.example.flam_edgedetector
 
-import java.nio.ByteBuffer
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -11,21 +10,24 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.view.Surface
 import android.view.TextureView
+import android.widget.Button
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import java.nio.ByteBuffer
 import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
-    @Volatile private var isProcessingFrame = false
 
     private lateinit var textureView: TextureView
     private lateinit var imageView: ImageView
     private lateinit var sampleText: TextView
     private lateinit var fpsText: TextView
+    private lateinit var btnGray: Button
+    private lateinit var btnEdge: Button
 
     private var cameraId: String = ""
     private var cameraDevice: CameraDevice? = null
@@ -40,6 +42,9 @@ class MainActivity : AppCompatActivity() {
 
     private val processingExecutor = Executors.newSingleThreadExecutor()
 
+    // Effect type: 1 = grayscale, 2 = edge detection
+    private var effectType = 1
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -48,8 +53,18 @@ class MainActivity : AppCompatActivity() {
         imageView = findViewById(R.id.image_view)
         sampleText = findViewById(R.id.sample_text)
         fpsText = findViewById(R.id.fps_text)
+        btnGray = findViewById(R.id.btn_gray)
+        btnEdge = findViewById(R.id.btn_edge)
 
         sampleText.text = stringFromJNI()
+
+        btnGray.setOnClickListener {
+            effectType = 1
+        }
+
+        btnEdge.setOnClickListener {
+            effectType = 2
+        }
 
         textureView.surfaceTextureListener = surfaceTextureListener
     }
@@ -75,22 +90,22 @@ class MainActivity : AppCompatActivity() {
         }
 
         override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, width: Int, height: Int) {}
+
         override fun onSurfaceTextureDestroyed(surface: SurfaceTexture): Boolean = true
 
         override fun onSurfaceTextureUpdated(surface: SurfaceTexture) {
             val bitmap = textureView.bitmap
             if (bitmap != null) {
-                // Downscale for performance (e.g., 320x240)
                 val downscaled = Bitmap.createScaledBitmap(bitmap, 320, 240, false)
                 val buffer = ByteBuffer.allocate(downscaled.byteCount)
                 downscaled.copyPixelsToBuffer(buffer)
                 val frameBytes = buffer.array()
                 processFrameAsync(frameBytes, downscaled.width, downscaled.height)
             }
-
         }
     }
 
+    private var isProcessingFrame = false
 
     private fun processFrameAsync(frameBytes: ByteArray, width: Int, height: Int) {
         if (isProcessingFrame) return
@@ -98,7 +113,7 @@ class MainActivity : AppCompatActivity() {
 
         processingExecutor.execute {
             try {
-                val processedBytes = processFrame(frameBytes, width, height)
+                val processedBytes = processFrame(frameBytes, width, height, effectType)
                 if (processedBytes != null) {
                     val processedBitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
                     processedBitmap.copyPixelsFromBuffer(ByteBuffer.wrap(processedBytes))
@@ -114,7 +129,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-   private fun updateFps() {
+    private fun updateFps() {
         frameCount++
         val now = System.currentTimeMillis()
         if (now - lastTime >= 1000) {
@@ -145,14 +160,11 @@ class MainActivity : AppCompatActivity() {
                     break
                 }
             }
-
             if (cameraId.isEmpty()) {
                 Toast.makeText(this, "No back camera found on this device.", Toast.LENGTH_LONG).show()
                 return
             }
-
             cameraManager.openCamera(cameraId, cameraStateCallback, backgroundHandler)
-
         } catch (e: CameraAccessException) {
             e.printStackTrace()
             Toast.makeText(this, "Camera access exception: ${e.message}", Toast.LENGTH_LONG).show()
@@ -212,6 +224,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+
     private fun closeCamera() {
         captureSession?.close()
         captureSession = null
@@ -236,6 +249,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == CAMERA_PERMISSION_REQUEST) {
@@ -247,7 +261,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    external fun processFrame(frameBytes: ByteArray, width: Int, height: Int): ByteArray?
+    external fun processFrame(frameBytes: ByteArray, width: Int, height: Int, effectType: Int): ByteArray?
 
     external fun stringFromJNI(): String
 
