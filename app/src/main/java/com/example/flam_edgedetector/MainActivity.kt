@@ -1,16 +1,18 @@
 package com.example.flam_edgedetector
+
 import java.nio.ByteBuffer
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.graphics.SurfaceTexture
 import android.hardware.camera2.*
 import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
-import android.util.Size
 import android.view.Surface
 import android.view.TextureView
+import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -19,8 +21,8 @@ import androidx.core.content.ContextCompat
 
 class MainActivity : AppCompatActivity() {
 
-
     private lateinit var textureView: TextureView
+    private lateinit var imageView: ImageView
     private lateinit var sampleText: TextView
 
     private var cameraId: String = ""
@@ -36,6 +38,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         textureView = findViewById(R.id.texture_view)
+        imageView = findViewById(R.id.image_view) // Initialize imageView for processed frames
         sampleText = findViewById(R.id.sample_text)
 
         // Keep the JNI demo
@@ -67,16 +70,29 @@ class MainActivity : AppCompatActivity() {
 
         override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, width: Int, height: Int) {}
         override fun onSurfaceTextureDestroyed(surface: SurfaceTexture): Boolean = true
+
         override fun onSurfaceTextureUpdated(surface: SurfaceTexture) {
             val bitmap = textureView.bitmap
             if (bitmap != null) {
+                // Allocate buffer for bitmap pixels
                 val buffer = ByteBuffer.allocate(bitmap.byteCount)
                 bitmap.copyPixelsToBuffer(buffer)
                 val frameBytes = buffer.array()
-                processFrame(frameBytes, bitmap.width, bitmap.height)
+
+                // Call native processFrame to get processed bytes
+                val processedBytes = processFrame(frameBytes, bitmap.width, bitmap.height)
+                if (processedBytes != null) {
+                    // Create Bitmap from processed bytes to display
+                    val processedBitmap = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
+                    processedBitmap.copyPixelsFromBuffer(ByteBuffer.wrap(processedBytes))
+
+                    // Update UI ImageView on main thread
+                    runOnUiThread {
+                        imageView.setImageBitmap(processedBitmap)
+                    }
+                }
             }
         }
-
     }
 
     private fun setupCamera() {
@@ -199,17 +215,10 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    // Update the native declaration to return ByteArray of processed frame
+    external fun processFrame(frameBytes: ByteArray, width: Int, height: Int): ByteArray?
 
-    external fun processFrame(frameBytes: ByteArray, width: Int, height: Int)
-
-    /**
-     * A native method that is implemented by the 'flam_edgedetector' native library,
-     * which is packaged with this application.
-     */
     external fun stringFromJNI(): String
-
-
-
 
     companion object {
         init {

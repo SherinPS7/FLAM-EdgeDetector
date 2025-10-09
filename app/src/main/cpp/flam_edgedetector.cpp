@@ -5,18 +5,19 @@
 #define LOG_TAG "FlamEdgeDetector"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
 
-void flam_edgedetector_process_frame(uint8_t* data, int width, int height) {
-    // Wrap raw data in an OpenCV matrix assuming RGBA input format
-    cv::Mat inputMat(height, width, CV_8UC4, data);
-    cv::Mat grayMat;
+uint8_t* flam_edgedetector_process_frame(const uint8_t* inputData, int width, int height) {
+    cv::Mat inputMat(height, width, CV_8UC4, const_cast<uint8_t*>(inputData));
 
-    // Convert RGBA to grayscale
+    cv::Mat grayMat;
     cv::cvtColor(inputMat, grayMat, cv::COLOR_RGBA2GRAY);
 
-    // Log first pixel grayscale value as a simple example
-    uint8_t firstPixelGray = grayMat.at<uint8_t>(0, 0);
-    LOGI("First pixel grayscale: %d", firstPixelGray);
+    // Convert grayscale back to RGBA for easy Android display
+    cv::Mat outputMat;
+    cv::cvtColor(grayMat, outputMat, cv::COLOR_GRAY2RGBA);
 
-    // TODO: Add further processing here (edge detection, filtering, etc.)
+    int size = outputMat.total() * outputMat.elemSize();
+    uint8_t* outputBuffer = new uint8_t[size];
+    memcpy(outputBuffer, outputMat.data, size);
+
+    return outputBuffer;
 }
-//
