@@ -1,4 +1,3 @@
-![Screen Recording 2025-10-10 021458](https://github.com/user-attachments/assets/fb104bf8-13d7-4de9-8141-b40a187e6b3e)# Real-Time Edge Detection Application
 
 A professional Android application demonstrating real-time computer vision through native OpenCV integration, Camera2 API implementation, and OpenGL ES rendering for technical assessment evaluation.
 
@@ -38,6 +37,7 @@ This project showcases advanced mobile development capabilities through a sophis
 - Intuitive button interface for demonstration purposes
 
 ---
+![Screen Recording 2025-10-10 021458](https://github.com/user-attachments/assets/fb104bf8-13d7-4de9-8141-b40a187e6b3e)# Real-Time Edge Detection Application
 
 ## Technical Architecture
 
