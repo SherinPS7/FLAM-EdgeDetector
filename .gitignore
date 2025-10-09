@@ -1,22 +1,39 @@
+# IDE files
 *.iml
-.gradle
-/local.properties
+.idea/
+.DS_Store
+
+# Gradle
+.gradle/
+build/
+.cxx/
+.externalNativeBuild/
+captures/
+
+# Local/host properties
+local.properties
+
+# IntelliJ/Android Studio working files
 /.idea/caches
 /.idea/libraries
 /.idea/modules.xml
 /.idea/workspace.xml
 /.idea/navEditor.xml
 /.idea/assetWizardSettings.xml
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
-local.properties
-*.iml
-.idea/
-.gradle/
-/build/
-/captures/
-.externalNativeBuild/
-.cxx/
+
+# Exclude the OpenCV SDK and Android SDK directories (if you have a local copy), but do NOT exclude your project’s /include directory:
+# /sdk/         (uncomment if you have local SDKs within your repo)
+# /OpenCV-android-sdk/
+# /OpenCV/
+
+# If you have any auto-generated JNI binaries/libs
+*.so
+*.dll
+*.exe
+*.apk
+
+# Do NOT ignore your custom 'include/' as it contains your OpenCV headers required for compilation
+
+# (Optional) Add anything else you never want in the repo:
+*.log
+*.tmp

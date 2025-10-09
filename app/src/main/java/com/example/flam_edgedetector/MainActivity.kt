@@ -86,9 +86,9 @@ class MainActivity : AppCompatActivity() {
         }
 
         val cameraManager = getSystemService(Context.CAMERA_SERVICE) as CameraManager
+        cameraId = ""
 
         try {
-            // Find back camera
             for (id in cameraManager.cameraIdList) {
                 val characteristics = cameraManager.getCameraCharacteristics(id)
                 val facing = characteristics.get(CameraCharacteristics.LENS_FACING)
@@ -98,12 +98,19 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
+            if (cameraId.isEmpty()) {
+                Toast.makeText(this, "No back camera found on this device.", Toast.LENGTH_LONG).show()
+                return
+            }
+
             cameraManager.openCamera(cameraId, cameraStateCallback, backgroundHandler)
 
         } catch (e: CameraAccessException) {
             e.printStackTrace()
+            Toast.makeText(this, "Camera access exception: ${e.message}", Toast.LENGTH_LONG).show()
         } catch (e: SecurityException) {
             e.printStackTrace()
+            Toast.makeText(this, "Camera permission is required.", Toast.LENGTH_LONG).show()
         }
     }
 
