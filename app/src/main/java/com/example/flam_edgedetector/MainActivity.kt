@@ -1,6 +1,5 @@
 package com.example.flam_edgedetector
 
-
 import java.nio.ByteBuffer
 import android.Manifest
 import android.content.pm.PackageManager
@@ -21,6 +20,7 @@ import androidx.core.content.ContextCompat
 import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
+    @Volatile private var isProcessingFrame = false
 
     private lateinit var textureView: TextureView
     private lateinit var imageView: ImageView
@@ -93,16 +93,23 @@ class MainActivity : AppCompatActivity() {
 
 
     private fun processFrameAsync(frameBytes: ByteArray, width: Int, height: Int) {
-        processingExecutor.execute {
-            val processedBytes = processFrame(frameBytes, width, height)
-            if (processedBytes != null) {
-                val processedBitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-                processedBitmap.copyPixelsFromBuffer(ByteBuffer.wrap(processedBytes))
+        if (isProcessingFrame) return
+        isProcessingFrame = true
 
-                runOnUiThread {
-                    imageView.setImageBitmap(processedBitmap)
-                    updateFps()
+        processingExecutor.execute {
+            try {
+                val processedBytes = processFrame(frameBytes, width, height)
+                if (processedBytes != null) {
+                    val processedBitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                    processedBitmap.copyPixelsFromBuffer(ByteBuffer.wrap(processedBytes))
+
+                    runOnUiThread {
+                        imageView.setImageBitmap(processedBitmap)
+                        updateFps()
+                    }
                 }
+            } finally {
+                isProcessingFrame = false
             }
         }
     }
