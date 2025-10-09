@@ -2,7 +2,6 @@ package com.example.flam_edgedetector
 
 import java.nio.ByteBuffer
 import android.Manifest
-import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.SurfaceTexture
@@ -24,6 +23,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var textureView: TextureView
     private lateinit var imageView: ImageView
     private lateinit var sampleText: TextView
+    private lateinit var fpsText: TextView
 
     private var cameraId: String = ""
     private var cameraDevice: CameraDevice? = null
@@ -33,18 +33,20 @@ class MainActivity : AppCompatActivity() {
 
     private val CAMERA_PERMISSION_REQUEST = 200
 
+    private var frameCount = 0
+    private var lastTime = System.currentTimeMillis()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
         textureView = findViewById(R.id.texture_view)
-        imageView = findViewById(R.id.image_view) // Initialize imageView for processed frames
+        imageView = findViewById(R.id.image_view)
         sampleText = findViewById(R.id.sample_text)
+        fpsText = findViewById(R.id.fps_text)
 
-        // Keep the JNI demo
         sampleText.text = stringFromJNI()
 
-        // Set texture listener
         textureView.surfaceTextureListener = surfaceTextureListener
     }
 
@@ -74,24 +76,35 @@ class MainActivity : AppCompatActivity() {
         override fun onSurfaceTextureUpdated(surface: SurfaceTexture) {
             val bitmap = textureView.bitmap
             if (bitmap != null) {
-                // Allocate buffer for bitmap pixels
                 val buffer = ByteBuffer.allocate(bitmap.byteCount)
                 bitmap.copyPixelsToBuffer(buffer)
                 val frameBytes = buffer.array()
 
-                // Call native processFrame to get processed bytes
                 val processedBytes = processFrame(frameBytes, bitmap.width, bitmap.height)
                 if (processedBytes != null) {
-                    // Create Bitmap from processed bytes to display
                     val processedBitmap = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
                     processedBitmap.copyPixelsFromBuffer(ByteBuffer.wrap(processedBytes))
 
-                    // Update UI ImageView on main thread
                     runOnUiThread {
                         imageView.setImageBitmap(processedBitmap)
                     }
                 }
+
+                updateFps()
             }
+        }
+    }
+
+    private fun updateFps() {
+        frameCount++
+        val now = System.currentTimeMillis()
+        if (now - lastTime >= 1000) {
+            val fps = frameCount * 1000 / (now - lastTime)
+            runOnUiThread {
+                fpsText.text = "FPS: $fps"
+            }
+            frameCount = 0
+            lastTime = now
         }
     }
 
@@ -101,7 +114,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        val cameraManager = getSystemService(Context.CAMERA_SERVICE) as CameraManager
+        val cameraManager = getSystemService(CAMERA_SERVICE) as CameraManager
         cameraId = ""
 
         try {
@@ -215,7 +228,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // Update the native declaration to return ByteArray of processed frame
     external fun processFrame(frameBytes: ByteArray, width: Int, height: Int): ByteArray?
 
     external fun stringFromJNI(): String
