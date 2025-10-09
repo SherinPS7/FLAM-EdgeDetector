@@ -1,5 +1,6 @@
 package com.example.flam_edgedetector
 
+
 import java.nio.ByteBuffer
 import android.Manifest
 import android.content.pm.PackageManager
@@ -17,6 +18,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
 
@@ -35,6 +37,8 @@ class MainActivity : AppCompatActivity() {
 
     private var frameCount = 0
     private var lastTime = System.currentTimeMillis()
+
+    private val processingExecutor = Executors.newSingleThreadExecutor()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -76,26 +80,34 @@ class MainActivity : AppCompatActivity() {
         override fun onSurfaceTextureUpdated(surface: SurfaceTexture) {
             val bitmap = textureView.bitmap
             if (bitmap != null) {
-                val buffer = ByteBuffer.allocate(bitmap.byteCount)
-                bitmap.copyPixelsToBuffer(buffer)
+                // Downscale for performance (e.g., 320x240)
+                val downscaled = Bitmap.createScaledBitmap(bitmap, 320, 240, false)
+                val buffer = ByteBuffer.allocate(downscaled.byteCount)
+                downscaled.copyPixelsToBuffer(buffer)
                 val frameBytes = buffer.array()
+                processFrameAsync(frameBytes, downscaled.width, downscaled.height)
+            }
 
-                val processedBytes = processFrame(frameBytes, bitmap.width, bitmap.height)
-                if (processedBytes != null) {
-                    val processedBitmap = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
-                    processedBitmap.copyPixelsFromBuffer(ByteBuffer.wrap(processedBytes))
+        }
+    }
 
-                    runOnUiThread {
-                        imageView.setImageBitmap(processedBitmap)
-                    }
+
+    private fun processFrameAsync(frameBytes: ByteArray, width: Int, height: Int) {
+        processingExecutor.execute {
+            val processedBytes = processFrame(frameBytes, width, height)
+            if (processedBytes != null) {
+                val processedBitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                processedBitmap.copyPixelsFromBuffer(ByteBuffer.wrap(processedBytes))
+
+                runOnUiThread {
+                    imageView.setImageBitmap(processedBitmap)
+                    updateFps()
                 }
-
-                updateFps()
             }
         }
     }
 
-    private fun updateFps() {
+   private fun updateFps() {
         frameCount++
         val now = System.currentTimeMillis()
         if (now - lastTime >= 1000) {
