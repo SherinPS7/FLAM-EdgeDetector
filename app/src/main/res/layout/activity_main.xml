@@ -23,12 +23,14 @@
         android:layout_height="wrap_content"
         android:text="FPS: 0"
         android:textColor="#FFFFFF"
-        android:textSize="16sp"
-        android:background="#80000000"
-        android:padding="6dp"
-        android:layout_alignParentTop="true"
+        android:textSize="32sp"
+        android:textStyle="bold"
+        android:background="#DD000000"
+        android:padding="12dp"
+        android:layout_alignParentBottom="true"
         android:layout_alignParentEnd="true"
-        android:layout_margin="8dp" />
+        android:layout_margin="32dp" />
+
 
     <TextView
         android:id="@+id/sample_text"
